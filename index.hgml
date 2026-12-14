@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบริหารงานวิชาการและประเมินผล - โรงเรียนท่าบ่อ</title>
+
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Google Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- SweetAlert2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+          },
+          fontSize: {
+            'xxs': '0.65rem',
+            'xs': '0.72rem',
+            'sm': '0.8rem',
+            'base': '0.875rem',
+            'lg': '1rem',
+            'xl': '1.125rem',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ปรับสเกลตัวอักษรพื้นฐานให้เล็กลงกว่าปกติเท่าตัวตามความต้องการ */
+    html {
+      font-size: 12px;
+      font-family: 'Prompt', sans-serif;
+    }
+
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    /* Smooth Transitions สำหรับ Sidebar และ Content Area */
+    .sidebar-transition {
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .content-transition {
+      transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Gradient พาสเทลเข้มสำหรับ Sidebar และ Top Bar */
+    .sidebar-gradient {
+      background: linear-gradient(180deg, #4f46e5 0%, #9333ea 52%, #ec4899 100%);
+    }
+
+    .topbar-gradient {
+      background: linear-gradient(90deg, #4338ca 0%, #7e22ce 55%, #db2777 100%);
+    }
+
+    /* Interactive Motion Cards & Buttons */
+    .hover-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .hover-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -5px rgba(99, 102, 241, 0.15);
+    }
+
+    .nav-item {
+      transition: all 0.2s ease;
+    }
+    .nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.16);
+      transform: translateX(2px);
+    }
+    .nav-item.active {
+      background-color: rgba(255, 255, 255, 0.25);
+      box-shadow: inset 3px 0 0 #ffffff;
+      font-weight: 600;
+    }
+
+    /* Modal Animation */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .modal-animate {
+      animation: modalFadeIn 0.2s ease-out forwards;
+    }
+
+    /* Page View Transition */
+    @keyframes pageSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .page-section {
+      animation: pageSlideIn 0.25s ease-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* SweetAlert Font Override */
+    .swal2-popup {
+      font-family: 'Prompt', sans-serif !important;
+      font-size: 1.05rem !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Mobile Overlay Backdrop -->
+  <div id="mobileBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-20 hidden md:hidden transition-opacity"></div>
+
+  <!-- =========================================================
+       SIDEBAR (Fixed position always - ไม่มี md:relative เพื่อไม่ให้เกิดช่องว่าง)
+       ========================================================= -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 sidebar-gradient text-white shadow-xl sidebar-transition flex flex-col justify-between overflow-hidden -translate-x-full md:translate-x-0">
+    <div>
+      <!-- Logo & System Name (กึ่งกลางด้านบน + ชื่อระบบบรรทัดถัดไป) -->
+      <div id="sidebarHeader" class="px-3 py-4 border-b border-white/15 flex flex-col items-center justify-center text-center transition-all duration-300">
+        <div id="logoWrapper" class="w-16 h-16 rounded-2xl bg-white/95 p-1.5 shadow-md flex items-center justify-center transition-all duration-300">
+          <img
+            id="sidebarLogo"
+            src="https://lh7-us.googleusercontent.com/sitesv-images-rt/APXyLQcAgIkANUrdFZ4XhMYb5osEK1xCik8vmaP9D1HbWtEUXU0aq_oAZfoTsmJ-71sNfoQ7vVlU4BoURK7yGxR15nb0Faytd8KnKM1bU9-oS6yWXnZSoxyLM0Rx4SJnagmdnxf0VQ19GM4Uz5uTiIrTsaR-0BJhibSyaFvzABuSIDX49B_080tAl30R5sR7TI901DV5uD4RToAxZWeYyFI1uDJQAuR26Qz3rmStPfjQZ2w=w1280"
+            alt="โลโก้โรงเรียนท่าบ่อ"
+            class="w-full h-full object-contain"
+          />
+        </div>
+        <div id="systemTitleBox" class="mt-2.5 transition-all duration-200">
+          <h1 class="text-sm font-bold tracking-wide text-white leading-snug">ระบบบริหารงานวิชาการ</h1>
+          <p class="text-xxs text-indigo-100 opacity-90">และประเมินผล • โรงเรียนท่าบ่อ</p>
+        </div>
+      </div>
+
+      <!-- Navigation Menu (1 เมนูหลัก ต่อ 1 ไอคอนเท่านั้น) -->
+      <nav class="mt-3 px-2.5 space-y-1">
+        <button onclick="navigateTo('dashboard')" data-page="dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-white">
+          <span class="material-icons nav-icon text-lg shrink-0">dashboard</span>
+          <span class="nav-label text-xs truncate">Dashboard ภาพรวมระบบ</span>
+        </button>
+
+        <button onclick="navigateTo('evaluations')" data-page="evaluations" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-white">
+          <span class="material-icons nav-icon text-lg shrink-0">fact_check</span>
+          <span class="nav-label text-xs truncate">ข้อมูลการประเมิน</span>
+        </button>
+
+        <button onclick="navigateTo('teachers')" data-page="teachers" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-white">
+          <span class="material-icons nav-icon text-lg shrink-0">school</span>
+          <span class="nav-label text-xs truncate">ข้อมูลครูและบุคลากร</span>
+        </button>
+
+        <button onclick="navigateTo('admin')" data-page="admin" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-white">
+          <span class="material-icons nav-icon text-lg shrink-0">admin_panel_settings</span>
+          <span class="nav-label text-xs truncate">จัดการผู้ดูแลระบบ (Admin)</span>
+        </button>
+
+        <button onclick="navigateTo('forms')" data-page="forms" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-white">
+          <span class="material-icons nav-icon text-lg shrink-0">post_add</span>
+          <span class="nav-label text-xs truncate">แบบฟอร์มบันทึกข้อมูล</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sidebar Bottom Status -->
+    <div id="sidebarFooterNote" class="p-3 m-2.5 rounded-xl bg-white/10 border border-white/15 text-xxs text-indigo-100">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="font-medium text-white">JSONP Cloud Sync</span>
+      </div>
+      <p class="mt-1 opacity-85 leading-relaxed">เชื่อมต่อ Google Sheets พร้อมใช้งาน</p>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       MAIN WRAPPER (Top Bar + Content Area + Footer)
+       ใช้ md:ml-64 ชิดขอบ Sidebar พอดี และปรับเป็น md:ml-20 เมื่อยุบ
+       ========================================================= -->
+  <div id="mainWrapper" class="min-h-screen flex flex-col md:ml-64 content-transition">
+
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-20 topbar-gradient text-white shadow-md px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Hamburger Button -->
+        <button id="hamburgerBtn" onclick="toggleSidebar()" title="เปิด/ปิดแถบเมนู" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center">
+          <span class="material-icons text-xl">menu</span>
+        </button>
+
+        <div>
+          <h2 id="pageTitle" class="text-sm font-semibold tracking-wide">Dashboard ภาพรวมระบบ</h2>
+          <p id="pageSubtitle" class="text-xxs text-purple-100 hidden sm:block">สรุปข้อมูลสถิติงานวิชาการและการประเมินผลครูประจำปีการศึกษา 2569</p>
+        </div>
+      </div>
+
+      <!-- User Profile & Dropdown Menu -->
+      <div class="relative">
+        <button id="userMenuBtn" onclick="toggleUserDropdown()" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-full transition">
+          <div class="w-7 h-7 rounded-full bg-white text-indigo-700 flex items-center justify-center shadow-sm">
+            <span class="material-icons text-base">person</span>
+          </div>
+          <div class="text-left hidden sm:block">
+            <p id="topUserName" class="text-xs font-medium leading-none">ดร.สมชาย ใจดี</p>
+            <p id="topUserRole" class="text-xxs text-purple-200 mt-0.5">หัวหน้ากลุ่มบริหารวิชาการ</p>
+          </div>
+          <span class="material-icons text-base text-purple-100">expand_more</span>
+        </button>
+
+        <!-- Dropdown Menu -->
+        <div id="userDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 text-slate-700 z-40 modal-animate">
+          <div class="px-3 py-2 border-b border-slate-100 sm:hidden">
+            <p class="text-xs font-semibold text-slate-800">ดร.สมชาย ใจดี</p>
+            <p class="text-xxs text-slate-500">หัวหน้ากลุ่มบริหารวิชาการ</p>
+          </div>
+          <button onclick="openProfileModal()" class="w-full px-3.5 py-2 text-left text-xs hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition">
+            <span class="material-icons text-base text-indigo-500">manage_accounts</span>
+            <span>แก้ไขโปรไฟล์</span>
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button onclick="handleLogout()" class="w-full px-3.5 py-2 text-left text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 transition">
+            <span class="material-icons text-base">logout</span>
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 p-4 md:p-5 w-full max-w-full">
+
+      <!-- =====================================================
+           PAGE 1: DASHBOARD
+           ===================================================== -->
+      <section id="page-dashboard" class="page-section space-y-4">
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover-card flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500 font-medium">จำนวนครูทั้งหมด</p>
+              <h3 id="kpiTotalTeachers" class="text-xl font-bold text-indigo-600 mt-1">128 คน</h3>
+              <span class="inline-flex items-center gap-0.5 text-xxs text-emerald-600 mt-1">
+                <span class="material-icons text-xs">trending_up</span> ปฏิบัติหน้าที่ครบทุกกลุ่มสาระ
+              </span>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <span class="material-icons text-xl">groups</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover-card flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500 font-medium">รายการประเมินในระบบ</p>
+              <h3 id="kpiTotalEvals" class="text-xl font-bold text-purple-600 mt-1">20 รายการ</h3>
+              <span class="inline-flex items-center gap-0.5 text-xxs text-purple-600 mt-1">
+                <span class="material-icons text-xs">check_circle</span> ผ่านเกณฑ์ระดับดีเยี่ยม 85%
+              </span>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+              <span class="material-icons text-xl">assignment_turned_in</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover-card flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500 font-medium">คะแนนประเมินเฉลี่ยรวม</p>
+              <h3 id="kpiAvgScore" class="text-xl font-bold text-pink-600 mt-1">91.45 คะแนน</h3>
+              <span class="inline-flex items-center gap-0.5 text-xxs text-emerald-600 mt-1">
+                <span class="material-icons text-xs">arrow_upward</span> เพิ่มขึ้น +2.4% จากเทอมก่อน
+              </span>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center">
+              <span class="material-icons text-xl">insights</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm hover-card flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500 font-medium">ผู้ดูแลระบบ (Admin)</p>
+              <h3 id="kpiTotalAdmins" class="text-xl font-bold text-amber-600 mt-1">5 บัญชี</h3>
+              <span class="inline-flex items-center gap-0.5 text-xxs text-slate-500 mt-1">
+                <span class="material-icons text-xs">verified_user</span> กลุ่มบริหารวิชาการ
+              </span>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <span class="material-icons text-xl">security</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Grid (กำหนดความสูงแน่นอน h-80 ป้องกันกราฟยืดไม่หยุด) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Bar Chart -->
+          <div class="lg:col-span-2 bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h4 class="text-sm font-semibold text-slate-800">คะแนนประเมินเฉลี่ยแยกตามกลุ่มสาระการเรียนรู้</h4>
+                <p class="text-xxs text-slate-500">เปรียบเทียบผลสัมฤทธิ์การจัดการเรียนรู้ 8 กลุ่มสาระ</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xxs font-medium bg-indigo-50 text-indigo-700">ปีการศึกษา 2569</span>
+            </div>
+            <div class="relative h-80 w-full">
+              <canvas id="barChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Doughnut Chart -->
+          <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="mb-3">
+              <h4 class="text-sm font-semibold text-slate-800">สัดส่วนระดับผลการประเมิน</h4>
+              <p class="text-xxs text-slate-500">จำแนกตามเกณฑ์มาตรฐานคุณภาพวิชาการ</p>
+            </div>
+            <div class="relative h-80 w-full">
+              <canvas id="doughnutChartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Chart + Recent Activity -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+            <div class="mb-3">
+              <h4 class="text-sm font-semibold text-slate-800">แนวโน้มการส่งแผนการจัดการเรียนรู้และผลประเมินรายเดือน</h4>
+              <p class="text-xxs text-slate-500">สถิติความก้าวหน้าการนิเทศติดตามภายใน</p>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="lineChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+              <h4 class="text-sm font-semibold text-slate-800 mb-3">กิจกรรมล่าสุดในระบบ</h4>
+              <div class="space-y-3">
+                <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50">
+                  <span class="material-icons text-indigo-600 text-base mt-0.5">check_circle</span>
+                  <div>
+                    <p class="text-xs font-medium text-slate-800">บันทึกผลประเมินการสอน (PA)</p>
+                    <p class="text-xxs text-slate-500">ครูวิภาวรรณ รัตนโชติ • คะแนน 95/100</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50">
+                  <span class="material-icons text-purple-600 text-base mt-0.5">person_add</span>
+                  <div>
+                    <p class="text-xs font-medium text-slate-800">อัปเดตทะเบียนข้อมูลครู</p>
+                    <p class="text-xxs text-slate-500">กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50">
+                  <span class="material-icons text-pink-600 text-base mt-0.5">cloud_done</span>
+                  <div>
+                    <p class="text-xs font-medium text-slate-800">เชื่อมต่อ Google Sheets JSONP</p>
+                    <p class="text-xxs text-slate-500">พร้อมบันทึกข้อมูลทั้ง 3 ชีตอัตโนมัติ</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button onclick="navigateTo('evaluations')" class="mt-4 w-full py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium text-xs transition flex items-center justify-center gap-1">
+              <span>ดูตารางข้อมูลการประเมินทั้งหมด</span>
+              <span class="material-icons text-sm">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 2: ข้อมูลการประเมิน (Tailwind DataTables 20 รายการ + CRUD Modal)
+           ===================================================== -->
+      <section id="page-evaluations" class="page-section hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+          <!-- Header & Toolbar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">ตารางข้อมูลการประเมินผลการปฏิบัติงานและจัดการเรียนรู้</h3>
+              <p class="text-xxs text-slate-500">คลิกหัวคอลัมน์เพื่อเรียงลำดับข้อมูล (น้อยไปมาก / มากไปน้อย) หรือค้นหาแบบทันที</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative">
+                <span class="material-icons text-slate-400 text-base absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+                <input
+                  type="text"
+                  id="evalSearchInput"
+                  oninput="handleEvalSearch()"
+                  placeholder="ค้นหาชื่อครู, รหัส, กลุ่มสาระ..."
+                  class="pl-8 pr-3 py-1.5 text-xs bg-white text-slate-800 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 w-56"
+                />
+              </div>
+              <button onclick="openEvalModal()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-medium shadow-sm flex items-center gap-1 transition active:scale-95">
+                <span class="material-icons text-base">add</span>
+                <span>เพิ่มข้อมูลการประเมิน</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Responsive Table Container -->
+          <div class="overflow-x-auto mt-3">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100/90 text-slate-700 border-b border-slate-200 select-none">
+                  <th onclick="sortEvalTable('code')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>รหัสประเมิน</span>
+                      <span id="sort-icon-code" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th onclick="sortEvalTable('teacherName')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>ชื่อ-นามสกุลครู</span>
+                      <span id="sort-icon-teacherName" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th onclick="sortEvalTable('department')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>กลุ่มสาระการเรียนรู้</span>
+                      <span id="sort-icon-department" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th onclick="sortEvalTable('topic')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>หัวข้อการประเมิน</span>
+                      <span id="sort-icon-topic" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th onclick="sortEvalTable('score')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>คะแนน</span>
+                      <span id="sort-icon-score" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th onclick="sortEvalTable('grade')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>ระดับคุณภาพ</span>
+                      <span id="sort-icon-grade" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th onclick="sortEvalTable('date')" class="py-2.5 px-3 text-xs font-semibold cursor-pointer hover:bg-slate-200/70 transition">
+                    <div class="flex items-center gap-1">
+                      <span>วันที่ประเมิน</span>
+                      <span id="sort-icon-date" class="material-icons text-sm text-slate-400">unfold_more</span>
+                    </div>
+                  </th>
+                  <th class="py-2.5 px-3 text-xs font-semibold text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="evalTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+                <!-- Render via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 mt-3 border-t border-slate-100">
+            <div id="evalShowingInfo" class="text-xs text-slate-500">
+              Showing 1 to 10 of 20 entries
+            </div>
+            <div id="evalPaginationControls" class="flex items-center gap-1">
+              <!-- Pagination Buttons Render via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 3: ข้อมูลครูและบุคลากร
+           ===================================================== -->
+      <section id="page-teachers" class="page-section hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">ทะเบียนข้อมูลครูและบุคลากรทางการศึกษา</h3>
+              <p class="text-xxs text-slate-500">ข้อมูลพื้นฐาน วิทยฐานะ และกลุ่มสาระการเรียนรู้ โรงเรียนท่าบ่อ</p>
+            </div>
+            <button onclick="navigateTo('forms', 'teacher')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1 transition self-start sm:self-auto">
+              <span class="material-icons text-base">person_add</span>
+              <span>บันทึกข้อมูลครูลง Google Sheets</span>
+            </button>
+          </div>
+
+          <div id="teachersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-4">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 4: จัดการผู้ดูแลระบบ (ADMIN)
+           ===================================================== -->
+      <section id="page-admin" class="page-section hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">จัดการสิทธิ์ผู้ดูแลระบบ (Admin Management)</h3>
+              <p class="text-xxs text-slate-500">รายชื่อเจ้าหน้าที่กลุ่มบริหารวิชาการที่มีสิทธิ์เข้าถึงและอนุมัติข้อมูล</p>
+            </div>
+            <button onclick="navigateTo('forms', 'admin')" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium flex items-center gap-1 transition self-start sm:self-auto">
+              <span class="material-icons text-base">add_moderator</span>
+              <span>เพิ่มผู้ดูแลระบบลง Google Sheets</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto mt-3">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
+                  <th class="py-2.5 px-3 font-semibold">รหัสผู้ดูแล</th>
+                  <th class="py-2.5 px-3 font-semibold">ชื่อผู้ใช้งาน (Username)</th>
+                  <th class="py-2.5 px-3 font-semibold">ชื่อ-นามสกุล</th>
+                  <th class="py-2.5 px-3 font-semibold">บทบาทสิทธิ์ (Role)</th>
+                  <th class="py-2.5 px-3 font-semibold">อีเมลติดต่อ</th>
+                  <th class="py-2.5 px-3 font-semibold">สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 5: แบบฟอร์มบันทึกข้อมูล (ส่ง JSONP ไปยัง Google Sheets ทั้ง 3 ชีต)
+           ===================================================== -->
+      <section id="page-forms" class="page-section hidden space-y-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-bold text-slate-800">แบบฟอร์มบันทึกข้อมูลออนไลน์ (เชื่อมต่อ Google Sheets ผ่าน JSONP)</h3>
+            <p class="text-xxs text-slate-500">เลือกแท็บประเภทข้อมูลที่ต้องการบันทึก ระบบจะตรวจสอบและสร้างหัวคอลัมน์ใน Google Sheet ให้อัตโนมัติ</p>
+          </div>
+
+          <!-- Form Selector Tabs -->
+          <div class="flex flex-wrap gap-2 mt-3 border-b border-slate-200 pb-3">
+            <button onclick="switchFormTab('evaluation')" id="tab-btn-evaluation" class="form-tab-btn px-3.5 py-2 rounded-lg text-xs font-medium bg-indigo-600 text-white shadow-sm flex items-center gap-1.5 transition">
+              <span class="material-icons text-base">fact_check</span>
+              <span>1. ฟอร์มข้อมูลการประเมิน (Evaluations)</span>
+            </button>
+            <button onclick="switchFormTab('teacher')" id="tab-btn-teacher" class="form-tab-btn px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition">
+              <span class="material-icons text-base">school</span>
+              <span>2. ฟอร์มข้อมูลครู (Teachers)</span>
+            </button>
+            <button onclick="switchFormTab('admin')" id="tab-btn-admin" class="form-tab-btn px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition">
+              <span class="material-icons text-base">admin_panel_settings</span>
+              <span>3. ฟอร์มข้อมูลผู้ดูแลระบบ (Admin)</span>
+            </button>
+          </div>
+
+          <!-- FORM 1: EVALUATIONS -->
+          <form id="form-evaluation" onsubmit="submitToGoogleSheet(event, 'Evaluations')" class="mt-4 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสการประเมิน <span class="text-rose-500">*</span></label>
+                <input type="text" name="evalCode" required placeholder="เช่น EV-2569-021" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุลครูผู้รับการประเมิน <span class="text-rose-500">*</span></label>
+                <input type="text" name="teacherName" required placeholder="ระบุชื่อและนามสกุลครู" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">กลุ่มสาระการเรียนรู้ <span class="text-rose-500">*</span></label>
+                <select name="department" required class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="">-- เลือกกลุ่มสาระการเรียนรู้ --</option>
+                  <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+                  <option value="วิทยาศาสตร์และเทคโนโลยี">วิทยาศาสตร์และเทคโนโลยี</option>
+                  <option value="ภาษาไทย">ภาษาไทย</option>
+                  <option value="ภาษาต่างประเทศ">ภาษาต่างประเทศ</option>
+                  <option value="สังคมศึกษา ศาสนา และวัฒนธรรม">สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+                  <option value="สุขศึกษาและพลศึกษา">สุขศึกษาและพลศึกษา</option>
+                  <option value="ศิลปะ">ศิลปะ</option>
+                  <option value="การงานอาชีพ">การงานอาชีพ</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">หัวข้อการประเมิน <span class="text-rose-500">*</span></label>
+                <input type="text" name="topic" required placeholder="เช่น การจัดการเรียนรู้เชิงรุก (Active Learning)" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">คะแนนที่ได้ (เต็ม 100) <span class="text-rose-500">*</span></label>
+                <input type="number" name="score" min="0" max="100" step="0.5" required placeholder="0 - 100" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ทำการประเมิน <span class="text-rose-500">*</span></label>
+                <input type="date" name="evalDate" required class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <!-- Radio & Checkboxes (Modern Form Elements) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+              <div>
+                <span class="block text-xs font-semibold text-slate-700 mb-2">ระดับผลการประเมิน (Radio)</span>
+                <div class="flex flex-wrap gap-3 text-xs text-slate-800">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="grade" value="ดีเยี่ยม" checked class="text-indigo-600 focus:ring-indigo-500" />
+                    <span>ดีเยี่ยม (90-100)</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="grade" value="ดีมาก" class="text-indigo-600 focus:ring-indigo-500" />
+                    <span>ดีมาก (80-89)</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="grade" value="ดี" class="text-indigo-600 focus:ring-indigo-500" />
+                    <span>ดี (70-79)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-xs font-semibold text-slate-700 mb-2">เอกสารหลักฐานประกอบ (Checkbox)</span>
+                <div class="flex flex-wrap gap-3 text-xs text-slate-800">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" name="evidence" value="แผนการสอน" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                    <span>แผนการจัดการเรียนรู้</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" name="evidence" value="สื่อการสอน" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                    <span>สื่อ/นวัตกรรม</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" name="evidence" value="บันทึกหลังสอน" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                    <span>บันทึกหลังสอน</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ข้อเสนอแนะและจุดเด่นจากการนิเทศ</label>
+              <textarea name="remark" rows="3" placeholder="กรอกรายละเอียดข้อเสนอแนะเพิ่มเติม..." class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="reset" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">ล้างข้อมูลฟอร์ม</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+                <span class="material-icons text-base">cloud_upload</span>
+                <span>บันทึกข้อมูลการประเมินลง Google Sheet</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- FORM 2: TEACHERS -->
+          <form id="form-teacher" onsubmit="submitToGoogleSheet(event, 'Teachers')" class="hidden mt-4 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสประจำตัวครู <span class="text-rose-500">*</span></label>
+                <input type="text" name="teacherId" required placeholder="เช่น T-69001" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุลครู <span class="text-rose-500">*</span></label>
+                <input type="text" name="fullName" required placeholder="นาย/นาง/นางสาว..." class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ตำแหน่ง / วิทยฐานะ <span class="text-rose-500">*</span></label>
+                <select name="academicRank" required class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="ครูผู้ช่วย">ครูผู้ช่วย</option>
+                  <option value="ครู (คศ.1)">ครู (คศ.1)</option>
+                  <option value="ครูชำนาญการ (คศ.2)">ครูชำนาญการ (คศ.2)</option>
+                  <option value="ครูชำนาญการพิเศษ (คศ.3)">ครูชำนาญการพิเศษ (คศ.3)</option>
+                  <option value="ครูเชี่ยวชาญ (คศ.4)">ครูเชี่ยวชาญ (คศ.4)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">กลุ่มสาระการเรียนรู้ <span class="text-rose-500">*</span></label>
+                <select name="department" required class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+                  <option value="วิทยาศาสตร์และเทคโนโลยี">วิทยาศาสตร์และเทคโนโลยี</option>
+                  <option value="ภาษาไทย">ภาษาไทย</option>
+                  <option value="ภาษาต่างประเทศ">ภาษาต่างประเทศ</option>
+                  <option value="สังคมศึกษา ศาสนา และวัฒนธรรม">สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+                  <option value="สุขศึกษาและพลศึกษา">สุขศึกษาและพลศึกษา</option>
+                  <option value="ศิลปะ">ศิลปะ</option>
+                  <option value="การงานอาชีพ">การงานอาชีพ</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์ติดต่อ <span class="text-rose-500">*</span></label>
+                <input type="text" name="phone" required placeholder="08X-XXX-XXXX" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล (Email) <span class="text-rose-500">*</span></label>
+                <input type="email" name="email" required placeholder="teacher@thabo.ac.th" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">รายวิชาที่รับผิดชอบสอน / หมายเหตุ</label>
+              <textarea name="subjects" rows="2" placeholder="ระบุรายวิชาและระดับชั้นที่สอน..." class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="reset" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">ล้างข้อมูลฟอร์ม</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+                <span class="material-icons text-base">cloud_upload</span>
+                <span>บันทึกข้อมูลครูลง Google Sheet</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- FORM 3: ADMIN -->
+          <form id="form-admin" onsubmit="submitToGoogleSheet(event, 'Admin')" class="hidden mt-4 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผู้ดูแลระบบ <span class="text-rose-500">*</span></label>
+                <input type="text" name="adminCode" required placeholder="เช่น ADM-006" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ใช้งาน (Username) <span class="text-rose-500">*</span></label>
+                <input type="text" name="username" required placeholder="เช่น academic_admin" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุลผู้ดูแล <span class="text-rose-500">*</span></label>
+                <input type="text" name="fullName" required placeholder="ระบุชื่อ-นามสกุล" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ระดับสิทธิ์การใช้งาน (Role) <span class="text-rose-500">*</span></label>
+                <select name="role" required class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Super Admin">Super Admin (ผู้ดูแลสูงสุด)</option>
+                  <option value="Academic Reviewer">Academic Reviewer (กรรมการประเมิน)</option>
+                  <option value="Staff Editor">Staff Editor (เจ้าหน้าที่บันทึกข้อมูล)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมลผู้ดูแล <span class="text-rose-500">*</span></label>
+                <input type="email" name="email" required placeholder="admin@thabo.ac.th" class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">สถานะบัญชี <span class="text-rose-500">*</span></label>
+                <select name="status" required class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="เปิดใช้งาน (Active)">เปิดใช้งาน (Active)</option>
+                  <option value="ระงับชั่วคราว (Suspended)">ระงับชั่วคราว (Suspended)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">บันทึกสิทธิ์เพิ่มเติม</label>
+              <textarea name="notes" rows="2" placeholder="ระบุขอบเขตหน้าที่ความรับผิดชอบ..." class="w-full px-3 py-2 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="reset" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">ล้างข้อมูลฟอร์ม</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+                <span class="material-icons text-base">cloud_upload</span>
+                <span>บันทึกข้อมูล Admin ลง Google Sheet</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200/80 py-3 px-4 text-center text-xs text-slate-500">
+      © 2026 ระบบบริหารงานวิชาการและประเมินผล กลุ่มบริหารวิชาการ โรงเรียนท่าบ่อ
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       TAILWIND MODAL: เพิ่ม / แก้ไข ข้อมูลการประเมินใน DataTables
+       ========================================================= -->
+  <div id="evalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-lg overflow-hidden modal-animate">
+      <div class="topbar-gradient text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-icons text-lg">edit_note</span>
+          <h3 id="evalModalTitle" class="text-sm font-semibold">เพิ่มข้อมูลการประเมินใหม่</h3>
+        </div>
+        <button onclick="closeEvalModal()" class="p-1 rounded-lg hover:bg-white/20 transition">
+          <span class="material-icons text-base">close</span>
+        </button>
+      </div>
+
+      <form id="modalEvalForm" onsubmit="saveEvalRecord(event)" class="p-4 space-y-3">
+        <input type="hidden" id="modalEvalId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสการประเมิน *</label>
+            <input type="text" id="modalEvalCode" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ประเมิน *</label>
+            <input type="date" id="modalEvalDate" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุลครู *</label>
+          <input type="text" id="modalEvalTeacher" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">กลุ่มสาระการเรียนรู้ *</label>
+            <select id="modalEvalDept" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+              <option value="วิทยาศาสตร์และเทคโนโลยี">วิทยาศาสตร์และเทคโนโลยี</option>
+              <option value="ภาษาไทย">ภาษาไทย</option>
+              <option value="ภาษาต่างประเทศ">ภาษาต่างประเทศ</option>
+              <option value="สังคมศึกษา ศาสนา และวัฒนธรรม">สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+              <option value="สุขศึกษาและพลศึกษา">สุขศึกษาและพลศึกษา</option>
+              <option value="ศิลปะ">ศิลปะ</option>
+              <option value="การงานอาชีพ">การงานอาชีพ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">คะแนน (0 - 100) *</label>
+            <input type="number" id="modalEvalScore" min="0" max="100" step="0.5" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">หัวข้อการประเมิน *</label>
+          <input type="text" id="modalEvalTopic" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeEvalModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium">ยกเลิก</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TAILWIND MODAL: แก้ไขโปรไฟล์ผู้ใช้
+       ========================================================= -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-md overflow-hidden modal-animate">
+      <div class="topbar-gradient text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-icons text-lg">manage_accounts</span>
+          <h3 class="text-sm font-semibold">แก้ไขข้อมูลโปรไฟล์ผู้ใช้งาน</h3>
+        </div>
+        <button onclick="closeProfileModal()" class="p-1 rounded-lg hover:bg-white/20 transition">
+          <span class="material-icons text-base">close</span>
+        </button>
+      </div>
+      <form onsubmit="saveUserProfile(event)" class="p-4 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ-นามสกุลที่แสดง</label>
+          <input type="text" id="profileNameInput" value="ดร.สมชาย ใจดี" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ตำแหน่งงาน</label>
+          <input type="text" id="profileRoleInput" value="หัวหน้ากลุ่มบริหารวิชาการ" required class="w-full px-3 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeProfileModal()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-700">ปิด</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">บันทึกโปรไฟล์</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT LOGIC (SPA, Sidebar, Chart.js, DataTables, JSONP)
+       ========================================================= -->
+  <script>
+    // =========================================================================
+    // ตั้งค่าการเชื่อมต่อ Google Apps Script และ Google Sheet ID ที่นี่
+    // =========================================================================
+    const APPS_SCRIPT_URL = "ใส่_URL_ของ_WEB_APP_SCRIPT_ที่นี่";
+    const SHEET_ID = "ใส่_SHEET_ID_ที่นี่";
+
+    // =========================================================================
+    // 1. SIDEBAR TOGGLE & RESPONSIVE LAYOUT
+    // =========================================================================
+    let isSidebarCollapsed = false;
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const mainWrapper = document.getElementById('mainWrapper');
+      const logoWrapper = document.getElementById('logoWrapper');
+      const systemTitleBox = document.getElementById('systemTitleBox');
+      const sidebarFooterNote = document.getElementById('sidebarFooterNote');
+      const navLabels = document.querySelectorAll('.nav-label');
+      const navIcons = document.querySelectorAll('.nav-icon');
+      const navItems = document.querySelectorAll('.nav-item');
+      const mobileBackdrop = document.getElementById('mobileBackdrop');
+
+      const isMobile = window.innerWidth < 768;
+
+      if (isMobile) {
+        const isOpen = !sidebar.classList.contains('-translate-x-full');
+        if (isOpen) {
+          sidebar.classList.add('-translate-x-full');
+          mobileBackdrop.classList.add('hidden');
+        } else {
+          sidebar.classList.remove('-translate-x-full');
+          mobileBackdrop.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // Desktop Collapse / Expand
+      isSidebarCollapsed = !isSidebarCollapsed;
+
+      if (isSidebarCollapsed) {
+        // ยุบ Sidebar เหลือ w-20 และขยาย Content Area เป็น md:ml-20
+        sidebar.classList.remove('w-64');
+        sidebar.classList.add('w-20');
+        mainWrapper.classList.remove('md:ml-64');
+        mainWrapper.classList.add('md:ml-20');
+
+        // ย่อโลโก้และซ่อนชื่อระบบ
+        logoWrapper.classList.remove('w-16', 'h-16');
+        logoWrapper.classList.add('w-10', 'h-10');
+        systemTitleBox.classList.add('hidden');
+        sidebarFooterNote.classList.add('hidden');
+
+        // ซ่อนข้อความเมนู และขยายไอคอนจัดกึ่งกลาง
+        navLabels.forEach(el => el.classList.add('hidden'));
+        navItems.forEach(el => {
+          el.classList.remove('px-3', 'gap-3');
+          el.classList.add('justify-center', 'px-0', 'py-3');
+        });
+        navIcons.forEach(el => {
+          el.classList.remove('text-lg');
+          el.classList.add('text-2xl');
+        });
+      } else {
+        // ขยาย Sidebar กลับเป็น w-64 และหด Content Area กลับเป็น md:ml-64
+        sidebar.classList.remove('w-20');
+        sidebar.classList.add('w-64');
+        mainWrapper.classList.remove('md:ml-20');
+        mainWrapper.classList.add('md:ml-64');
+
+        // คืนขนาดโลโก้และแสดงชื่อระบบ
+        logoWrapper.classList.remove('w-10', 'h-10');
+        logoWrapper.classList.add('w-16', 'h-16');
+        systemTitleBox.classList.remove('hidden');
+        sidebarFooterNote.classList.remove('hidden');
+
+        // แสดงข้อความเมนู และคืนขนาดไอคอนปกติ
+        navLabels.forEach(el => el.classList.remove('hidden'));
+        navItems.forEach(el => {
+          el.classList.add('px-3', 'gap-3');
+          el.classList.remove('justify-center', 'px-0', 'py-3');
+        });
+        navIcons.forEach(el => {
+          el.classList.remove('text-2xl');
+          el.classList.add('text-lg');
+        });
+      }
+
+      // สั่งให้ Chart.js ปรับขนาดตามพื้นที่ใหม่หลัง transition เสร็จ
+      setTimeout(() => {
+        if (barChartInstance) barChartInstance.resize();
+        if (doughnutChartInstance) doughnutChartInstance.resize();
+        if (lineChartInstance) lineChartInstance.resize();
+      }, 310);
+    }
+
+    // =========================================================================
+    // 2. SPA NAVIGATION & USER DROPDOWN
+    // =========================================================================
+    const pageMeta = {
+      dashboard: {
+        title: 'Dashboard ภาพรวมระบบ',
+        subtitle: 'สรุปข้อมูลสถิติงานวิชาการและการประเมินผลครูประจำปีการศึกษา 2569'
+      },
+      evaluations: {
+        title: 'ข้อมูลการประเมิน',
+        subtitle: 'จัดการข้อมูลผลการประเมินการจัดการเรียนรู้และข้อตกลงในการพัฒนางาน (PA)'
+      },
+      teachers: {
+        title: 'ข้อมูลครูและบุคลากร',
+        subtitle: 'ทำเนียบครูและบุคลากรทางการศึกษาแยกตามกลุ่มสาระการเรียนรู้'
+      },
+      admin: {
+        title: 'จัดการผู้ดูแลระบบ (Admin)',
+        subtitle: 'กำหนดสิทธิ์การเข้าถึงข้อมูลสำหรับเจ้าหน้าที่กลุ่มบริหารวิชาการ'
+      },
+      forms: {
+        title: 'แบบฟอร์มบันทึกข้อมูล (Google Sheets JSONP)',
+        subtitle: 'บันทึกข้อมูลส่วน Admin ข้อมูลครู และข้อมูลการประเมินเข้าสู่ฐานข้อมูลคลาวด์'
+      }
+    };
+
+    function navigateTo(pageKey, subTab = null) {
+      // ซ่อนทุกหน้า
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+      // แสดงหน้าที่เลือก
+      const target = document.getElementById(`page-${pageKey}`);
+      if (target) target.classList.remove('hidden');
+
+      // อัปเดต Active State ใน Sidebar
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.page === pageKey) {
+          btn.classList.add('active');
+        }
+      });
+
+      // อัปเดตหัวข้อใน Top Bar
+      if (pageMeta[pageKey]) {
+        document.getElementById('pageTitle').textContent = pageMeta[pageKey].title;
+        document.getElementById('pageSubtitle').textContent = pageMeta[pageKey].subtitle;
+      }
+
+      // ถ้าเป็นหน้า Dashboard ให้เรนเดอร์กราฟใหม่ (destroy ก่อนเสมอ)
+      if (pageKey === 'dashboard') {
+        renderDashboardCharts();
+      }
+
+      // ถ้าส่ง subTab มาสำหรับหน้า Forms
+      if (pageKey === 'forms' && subTab) {
+        switchFormTab(subTab);
+      }
+
+      // ปิด Sidebar บนมือถือหลังคลิกเมนู
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileBackdrop').classList.add('hidden');
+      }
+    }
+
+    function toggleUserDropdown() {
+      const dropdown = document.getElementById('userDropdown');
+      dropdown.classList.toggle('hidden');
+    }
+
+    window.addEventListener('click', (e) => {
+      const btn = document.getElementById('userMenuBtn');
+      const dropdown = document.getElementById('userDropdown');
+      if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    function openProfileModal() {
+      document.getElementById('userDropdown').classList.add('hidden');
+      const modal = document.getElementById('profileModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      const modal = document.getElementById('profileModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveUserProfile(e) {
+      e.preventDefault();
+      const newName = document.getElementById('profileNameInput').value;
+      const newRole = document.getElementById('profileRoleInput').value;
+      document.getElementById('topUserName').textContent = newName;
+      document.getElementById('topUserRole').textContent = newRole;
+      closeProfileModal();
+      Swal.fire({
+        icon: 'success',
+        title: 'อัปเดตโปรไฟล์สำเร็จ',
+        text: 'บันทึกข้อมูลผู้ใช้งานเรียบร้อยแล้ว',
+        timer: 1800,
+        showConfirmButton: false
+      });
+    }
+
+    function handleLogout() {
+      document.getElementById('userDropdown').classList.add('hidden');
+      Swal.fire({
+        title: 'ยืนยันการออกจากระบบ?',
+        text: 'คุณต้องการออกจากระบบบริหารงานวิชาการใช่หรือไม่',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#4f46e5',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'ออกจากระบบ',
+        cancelButtonText: 'ยกเลิก'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          Swal.fire({
+            icon: 'success',
+            title: 'ออกจากระบบเรียบร้อยแล้ว',
+            timer: 1500,
+            showConfirmButton: false
+          });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 3. CHART.JS DASHBOARD (ป้องกัน Memory Leak ด้วย .destroy() และ h-80)
+    // =========================================================================
+    let barChartInstance = null;
+    let doughnutChartInstance = null;
+    let lineChartInstance = null;
+
+    function renderDashboardCharts() {
+      // ทำลาย Instance เดิมก่อนสร้างใหม่เสมอ
+      if (barChartInstance) {
+        barChartInstance.destroy();
+        barChartInstance = null;
+      }
+      if (doughnutChartInstance) {
+        doughnutChartInstance.destroy();
+        doughnutChartInstance = null;
+      }
+      if (lineChartInstance) {
+        lineChartInstance.destroy();
+        lineChartInstance = null;
+      }
+
+      Chart.defaults.font.family = "'Prompt', sans-serif";
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = '#475569';
+
+      // 1. Bar Chart
+      const barCtx = document.getElementById('barChartCanvas').getContext('2d');
+      barChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: ['คณิตศาสตร์', 'วิทยาศาสตร์ฯ', 'ภาษาไทย', 'ภาษาต่างประเทศ', 'สังคมศึกษาฯ', 'สุขศึกษาฯ', 'ศิลปะ', 'การงานอาชีพ'],
+          datasets: [{
+            label: 'คะแนนประเมินเฉลี่ย (%)',
+            data: [92.5, 94.2, 91.0, 93.1, 89.8, 90.4, 91.8, 90.2],
+            backgroundColor: [
+              'rgba(99, 102, 241, 0.85)',
+              'rgba(139, 92, 246, 0.85)',
+              'rgba(168, 85, 247, 0.85)',
+              'rgba(217, 70, 239, 0.85)',
+              'rgba(236, 72, 153, 0.85)',
+              'rgba(244, 63, 94, 0.85)',
+              'rgba(59, 130, 246, 0.85)',
+              'rgba(16, 185, 129, 0.85)'
+            ],
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              min: 80,
+              max: 100,
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // 2. Doughnut Chart
+      const doughnutCtx = document.getElementById('doughnutChartCanvas').getContext('2d');
+      doughnutChartInstance = new Chart(doughnutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['ดีเยี่ยม (90-100)', 'ดีมาก (80-89)', 'ดี (70-79)'],
+          datasets: [{
+            data: [17, 2, 1],
+            backgroundColor: ['#6366f1', '#a855f7', '#f472b6'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { padding: 16, usePointStyle: true }
+            }
+          }
+        }
+      });
+
+      // 3. Line Chart
+      const lineCtx = document.getElementById('lineChartCanvas').getContext('2d');
+      lineChartInstance = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels: ['พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+          datasets: [
+            {
+              label: 'แผนการจัดการเรียนรู้ที่ส่ง (%)',
+              data: [78, 85, 92, 96, 98, 99, 100, 100],
+              borderColor: '#6366f1',
+              backgroundColor: 'rgba(99, 102, 241, 0.12)',
+              fill: true,
+              tension: 0.35
+            },
+            {
+              label: 'ผลการนิเทศการสอน (%)',
+              data: [72, 80, 86, 89, 91, 93, 94, 95],
+              borderColor: '#ec4899',
+              backgroundColor: 'rgba(236, 72, 153, 0.08)',
+              fill: true,
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true } }
+          },
+          scales: {
+            y: { min: 60, max: 100, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. TAILWIND DATATABLES (ข้อมูลตัวอย่าง 20 รายการ + Sort + Search + Pagination + Modal CRUD)
+    // =========================================================================
+    let evaluationsData = [
+      { id: 1, code: 'EV-6901', teacherName: 'นางสาววิภาวรรณ รัตนโชติ', department: 'วิทยาศาสตร์และเทคโนโลยี', topic: 'การจัดการเรียนรู้เชิงรุก Active Learning', score: 96, grade: 'ดีเยี่ยม', date: '2026-11-02' },
+      { id: 2, code: 'EV-6902', teacherName: 'นายกิตติศักดิ์ พงษ์ไพบูลย์', department: 'คณิตศาสตร์', topic: 'การใช้สื่อดิจิทัลพัฒนาทักษะการคิดวิเคราะห์', score: 94, grade: 'ดีเยี่ยม', date: '2026-11-03' },
+      { id: 3, code: 'EV-6903', teacherName: 'นางสุภาพร ศรีสุวรรณ', department: 'ภาษาไทย', topic: 'การอ่านจับใจความและเขียนเชิงสร้างสรรค์', score: 91, grade: 'ดีเยี่ยม', date: '2026-11-04' },
+      { id: 4, code: 'EV-6904', teacherName: 'นายณัฐพล อินทร์แก้ว', department: 'ภาษาต่างประเทศ', topic: 'การสื่อสารภาษาอังกฤษเพื่อการอาชีพ', score: 95, grade: 'ดีเยี่ยม', date: '2026-11-05' },
+      { id: 5, code: 'EV-6905', teacherName: 'นางสาวปิยะดา วงศ์สุวรรณ', department: 'สังคมศึกษา ศาสนา และวัฒนธรรม', topic: 'โครงงานคุณธรรมและพลเมืองดี', score: 88, grade: 'ดีมาก', date: '2026-11-06' },
+      { id: 6, code: 'EV-6906', teacherName: 'นายธนากร เจริญสุข', department: 'สุขศึกษาและพลศึกษา', topic: 'การส่งเสริมสมรรถภาพทางกายนักเรียน', score: 90, grade: 'ดีเยี่ยม', date: '2026-11-07' },
+      { id: 7, code: 'EV-6907', teacherName: 'นางสาวกนกวรรณ บุญมี', department: 'ศิลปะ', topic: 'นาฏศิลป์และดนตรีพื้นบ้านอีสาน', score: 92, grade: 'ดีเยี่ยม', date: '2026-11-08' },
+      { id: 8, code: 'EV-6908', teacherName: 'นายสมเกียรติ ชัยชนะ', department: 'การงานอาชีพ', topic: 'ทักษะอาชีพและนวัตกรรมเกษตรสมัยใหม่', score: 89, grade: 'ดีมาก', date: '2026-11-09' },
+      { id: 9, code: 'EV-6909', teacherName: 'นางชุติมา แก้วมณี', department: 'วิทยาศาสตร์และเทคโนโลยี', topic: 'การเขียนโปรแกรมควบคุมหุ่นยนต์เบื้องต้น', score: 97, grade: 'ดีเยี่ยม', date: '2026-11-10' },
+      { id: 10, code: 'EV-6910', teacherName: 'นายพีรพล จันทร์เพ็ญ', department: 'คณิตศาสตร์', topic: 'การแก้โจทย์ปัญหาคณิตศาสตร์ประยุกต์', score: 91, grade: 'ดีเยี่ยม', date: '2026-11-11' },
+      { id: 11, code: 'EV-6911', teacherName: 'นางสาวอรุณี ทองคำ', department: 'ภาษาต่างประเทศ', topic: 'ภาษาจีนเพื่อการสื่อสารในชีวิตประจำวัน', score: 93, grade: 'ดีเยี่ยม', date: '2026-11-12' },
+      { id: 12, code: 'EV-6912', teacherName: 'นายวัชรพงษ์ สิงห์ทอง', department: 'สังคมศึกษา ศาสนา และวัฒนธรรม', topic: 'ประวัติศาสตร์ท้องถิ่นลุ่มน้ำโขง', score: 90, grade: 'ดีเยี่ยม', date: '2026-11-14' },
+      { id: 13, code: 'EV-6913', teacherName: 'นางรัตนาภรณ์ ดวงดี', department: 'ภาษาไทย', topic: 'วรรณคดีวิจักษ์และการวิเคราะห์คุณค่า', score: 92, grade: 'ดีเยี่ยม', date: '2026-11-15' },
+      { id: 14, code: 'EV-6914', teacherName: 'นายอภิสิทธิ์ ภูผา', department: 'วิทยาศาสตร์และเทคโนโลยี', topic: 'ปฏิบัติการเคมีสีเขียวและสิ่งแวดล้อม', score: 94, grade: 'ดีเยี่ยม', date: '2026-11-16' },
+      { id: 15, code: 'EV-6915', teacherName: 'นางสาวธัญญารัตน์ แสงดาว', department: 'คณิตศาสตร์', topic: 'สถิติและการวิเคราะห์ข้อมูลเบื้องต้น', score: 90, grade: 'ดีเยี่ยม', date: '2026-11-18' },
+      { id: 16, code: 'EV-6916', teacherName: 'นายเกรียงไกร มั่นคง', department: 'สุขศึกษาและพลศึกษา', topic: 'ทักษะกีฬาฟุตซอลและการทำงานเป็นทีม', score: 78, grade: 'ดี', date: '2026-11-19' },
+      { id: 17, code: 'EV-6917', teacherName: 'นางสาวศิริพร นาควงศ์', department: 'ศิลปะ', topic: 'ทัศนศิลป์และการออกแบบกราฟิก', score: 93, grade: 'ดีเยี่ยม', date: '2026-11-20' },
+      { id: 18, code: 'EV-6918', teacherName: 'นายอนุชา พรหมมา', department: 'การงานอาชีพ', topic: 'การออกแบบผลิตภัณฑ์และบรรจุภัณฑ์', score: 91, grade: 'ดีเยี่ยม', date: '2026-11-21' },
+      { id: 19, code: 'EV-6919', teacherName: 'นางพรทิพย์ สุขสวัสดิ์', department: 'ภาษาต่างประเทศ', topic: 'การพัฒนาทักษะการฟังและการพูดภาษาอังกฤษ', score: 95, grade: 'ดีเยี่ยม', date: '2026-11-22' },
+      { id: 20, code: 'EV-6920', teacherName: 'นายสุรชัย รัตนวงศ์', department: 'วิทยาศาสตร์และเทคโนโลยี', topic: 'ฟิสิกส์ประยุกต์และพลังงานสะอาด', score: 92, grade: 'ดีเยี่ยม', date: '2026-11-24' }
+    ];
+
+    let evalCurrentPage = 1;
+    const evalRowsPerPage = 10;
+    let evalSearchQuery = '';
+    let evalSortColumn = 'code';
+    let evalSortDirection = 'asc'; // 'asc' or 'desc'
+
+    function getGradeFromScore(score) {
+      if (score >= 90) return 'ดีเยี่ยม';
+      if (score >= 80) return 'ดีมาก';
+      if (score >= 70) return 'ดี';
+      return 'ผ่านเกณฑ์';
+    }
+
+    function getGradeBadgeClass(grade) {
+      if (grade === 'ดีเยี่ยม') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (grade === 'ดีมาก') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      if (grade === 'ดี') return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function handleEvalSearch() {
+      evalSearchQuery = document.getElementById('evalSearchInput').value.toLowerCase().trim();
+      evalCurrentPage = 1;
+      renderEvalTable();
+    }
+
+    function sortEvalTable(column) {
+      if (evalSortColumn === column) {
+        evalSortDirection = evalSortDirection === 'asc' ? 'desc' : 'asc';
+      } else {
+        evalSortColumn = column;
+        evalSortDirection = 'asc';
+      }
+      renderEvalTable();
+    }
+
+    function updateSortIcons() {
+      const cols = ['code', 'teacherName', 'department', 'topic', 'score', 'grade', 'date'];
+      cols.forEach(c => {
+        const iconEl = document.getElementById(`sort-icon-${c}`);
+        if (!iconEl) return;
+        if (c === evalSortColumn) {
+          iconEl.textContent = evalSortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward';
+          iconEl.classList.remove('text-slate-400');
+          iconEl.classList.add('text-indigo-600');
+        } else {
+          iconEl.textContent = 'unfold_more';
+          iconEl.classList.remove('text-indigo-600');
+          iconEl.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    function renderEvalTable() {
+      // 1. Filter
+      let filtered = evaluationsData.filter(item => {
+        return (
+          item.code.toLowerCase().includes(evalSearchQuery) ||
+          item.teacherName.toLowerCase().includes(evalSearchQuery) ||
+          item.department.toLowerCase().includes(evalSearchQuery) ||
+          item.topic.toLowerCase().includes(evalSearchQuery) ||
+          item.grade.toLowerCase().includes(evalSearchQuery)
+        );
+      });
+
+      // 2. Sort
+      filtered.sort((a, b) => {
+        let valA = a[evalSortColumn];
+        let valB = b[evalSortColumn];
+        if (typeof valA === 'string') valA = valA.toLowerCase();
+        if (typeof valB === 'string') valB = valB.toLowerCase();
+
+        if (valA < valB) return evalSortDirection === 'asc' ? -1 : 1;
+        if (valA > valB) return evalSortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+
+      updateSortIcons();
+
+      // 3. Pagination Slice
+      const totalEntries = filtered.length;
+      const totalPages = Math.ceil(totalEntries / evalRowsPerPage) || 1;
+      if (evalCurrentPage > totalPages) evalCurrentPage = totalPages;
+
+      const startIndex = (evalCurrentPage - 1) * evalRowsPerPage;
+      const endIndex = Math.min(startIndex + evalRowsPerPage, totalEntries);
+      const pageItems = filtered.slice(startIndex, endIndex);
+
+      // 4. Render Rows
+      const tbody = document.getElementById('evalTableBody');
+      if (pageItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-slate-400 text-xs">ไม่พบข้อมูลที่ตรงกับคำค้นหา</td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = pageItems.map(item => `
+          <tr class="hover:bg-indigo-50/40 transition">
+            <td class="py-2.5 px-3 font-semibold text-indigo-600 whitespace-nowrap">${item.code}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800 whitespace-nowrap">${item.teacherName}</td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${item.department}</td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate" title="${item.topic}">${item.topic}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${item.score}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-xxs font-medium border ${getGradeBadgeClass(item.grade)}">
+                ${item.grade}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${item.date}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openEvalModal(${item.id})" title="แก้ไข" class="p-1 rounded-md text-amber-600 hover:bg-amber-50 transition">
+                  <span class="material-icons text-base">edit</span>
+                </button>
+                <button onclick="deleteEvalRecord(${item.id})" title="ลบ" class="p-1 rounded-md text-rose-600 hover:bg-rose-50 transition">
+                  <span class="material-icons text-base">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // 5. Render Showing Info
+      const showingFrom = totalEntries === 0 ? 0 : startIndex + 1;
+      document.getElementById('evalShowingInfo').textContent = `Showing ${showingFrom} to ${endIndex} of ${totalEntries} entries`;
+
+      // 6. Render Pagination Controls
+      const paginationEl = document.getElementById('evalPaginationControls');
+      let buttonsHtml = `
+        <button onclick="changeEvalPage(${evalCurrentPage - 1})" ${evalCurrentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-medium ${evalCurrentPage === 1 ? 'text-slate-300 cursor-not-allowed bg-slate-50' : 'text-slate-700 bg-white hover:bg-indigo-50 hover:text-indigo-600'} transition">
+          Previous
+        </button>
+      `;
+
+      for (let p = 1; p <= totalPages; p++) {
+        const isActive = p === evalCurrentPage;
+        buttonsHtml += `
+          <button onclick="changeEvalPage(${p})" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${isActive ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50'}">
+            ${p}
+          </button>
+        `;
+      }
+
+      buttonsHtml += `
+        <button onclick="changeEvalPage(${evalCurrentPage + 1})" ${evalCurrentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-medium ${evalCurrentPage === totalPages ? 'text-slate-300 cursor-not-allowed bg-slate-50' : 'text-slate-700 bg-white hover:bg-indigo-50 hover:text-indigo-600'} transition">
+          Next
+        </button>
+      `;
+
+      paginationEl.innerHTML = buttonsHtml;
+
+      // อัปเดต KPI บน Dashboard ด้วย
+      document.getElementById('kpiTotalEvals').textContent = `${evaluationsData.length} รายการ`;
+      const avg = evaluationsData.reduce((sum, r) => sum + Number(r.score), 0) / (evaluationsData.length || 1);
+      document.getElementById('kpiAvgScore').textContent = `${avg.toFixed(2)} คะแนน`;
+    }
+
+    function changeEvalPage(page) {
+      evalCurrentPage = page;
+      renderEvalTable();
+    }
+
+    // Modal Add / Edit
+    function openEvalModal(id = null) {
+      const modal = document.getElementById('evalModal');
+      const titleEl = document.getElementById('evalModalTitle');
+
+      if (id) {
+        const record = evaluationsData.find(item => item.id === id);
+        if (!record) return;
+        titleEl.textContent = 'แก้ไขข้อมูลการประเมิน';
+        document.getElementById('modalEvalId').value = record.id;
+        document.getElementById('modalEvalCode').value = record.code;
+        document.getElementById('modalEvalTeacher').value = record.teacherName;
+        document.getElementById('modalEvalDept').value = record.department;
+        document.getElementById('modalEvalTopic').value = record.topic;
+        document.getElementById('modalEvalScore').value = record.score;
+        document.getElementById('modalEvalDate').value = record.date;
+      } else {
+        titleEl.textContent = 'เพิ่มข้อมูลการประเมินใหม่';
+        document.getElementById('modalEvalForm').reset();
+        document.getElementById('modalEvalId').value = '';
+        document.getElementById('modalEvalCode').value = `EV-69${String(evaluationsData.length + 1).padStart(2, '0')}`;
+        document.getElementById('modalEvalDate').value = new Date().toISOString().split('T')[0];
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEvalModal() {
+      const modal = document.getElementById('evalModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEvalRecord(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('modalEvalId').value;
+      const code = document.getElementById('modalEvalCode').value.trim();
+      const teacherName = document.getElementById('modalEvalTeacher').value.trim();
+      const department = document.getElementById('modalEvalDept').value;
+      const topic = document.getElementById('modalEvalTopic').value.trim();
+      const score = parseFloat(document.getElementById('modalEvalScore').value);
+      const date = document.getElementById('modalEvalDate').value;
+      const grade = getGradeFromScore(score);
+
+      if (idVal) {
+        const idx = evaluationsData.findIndex(item => item.id === Number(idVal));
+        if (idx !== -1) {
+          evaluationsData[idx] = { id: Number(idVal), code, teacherName, department, topic, score, grade, date };
+        }
+      } else {
+        const newId = evaluationsData.length ? Math.max(...evaluationsData.map(i => i.id)) + 1 : 1;
+        evaluationsData.unshift({ id: newId, code, teacherName, department, topic, score, grade, date });
+      }
+
+      closeEvalModal();
+      renderEvalTable();
+
+      Swal.fire({
+        icon: 'success',
+        title: idVal ? 'แก้ไขข้อมูลสำเร็จ' : 'เพิ่มข้อมูลสำเร็จ',
+        text: 'อัปเดตตารางข้อมูลการประเมินเรียบร้อยแล้ว',
+        timer: 1600,
+        showConfirmButton: false
+      });
+    }
+
+    function deleteEvalRecord(id) {
+      const record = evaluationsData.find(item => item.id === id);
+      Swal.fire({
+        title: 'ยืนยันการลบข้อมูล?',
+        text: `ต้องการลบรายการ "${record ? record.code + ' - ' + record.teacherName : ''}" ใช่หรือไม่`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#e11d48',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: 'ลบข้อมูล',
+        cancelButtonText: 'ยกเลิก'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          evaluationsData = evaluationsData.filter(item => item.id !== id);
+          renderEvalTable();
+          Swal.fire({
+            icon: 'success',
+            title: 'ลบข้อมูลเรียบร้อยแล้ว',
+            timer: 1400,
+            showConfirmButton: false
+          });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. SAMPLE DATA FOR TEACHERS & ADMIN PAGES
+    // =========================================================================
+    const teachersList = [
+      { id: 'T-6901', name: 'นางสาววิภาวรรณ รัตนโชติ', rank: 'ครูชำนาญการพิเศษ (คศ.3)', dept: 'วิทยาศาสตร์และเทคโนโลยี', phone: '081-234-5671', email: 'wipawan@thabo.ac.th' },
+      { id: 'T-6902', name: 'นายกิตติศักดิ์ พงษ์ไพบูลย์', rank: 'ครูชำนาญการ (คศ.2)', dept: 'คณิตศาสตร์', phone: '082-345-6782', email: 'kittisak@thabo.ac.th' },
+      { id: 'T-6903', name: 'นางสุภาพร ศรีสุวรรณ', rank: 'ครูเชี่ยวชาญ (คศ.4)', dept: 'ภาษาไทย', phone: '083-456-7893', email: 'supaporn@thabo.ac.th' },
+      { id: 'T-6904', name: 'นายณัฐพล อินทร์แก้ว', rank: 'ครูชำนาญการ (คศ.2)', dept: 'ภาษาต่างประเทศ', phone: '084-567-8904', email: 'nattapol@thabo.ac.th' },
+      { id: 'T-6905', name: 'นางสาวปิยะดา วงศ์สุวรรณ', rank: 'ครู (คศ.1)', dept: 'สังคมศึกษา ศาสนา และวัฒนธรรม', phone: '085-678-9015', email: 'piyada@thabo.ac.th' },
+      { id: 'T-6906', name: 'นายธนากร เจริญสุข', rank: 'ครูชำนาญการพิเศษ (คศ.3)', dept: 'สุขศึกษาและพลศึกษา', phone: '086-789-0126', email: 'thanakorn@thabo.ac.th' }
+    ];
+
+    const adminsList = [
+      { code: 'ADM-001', username: 'somchai.admin', name: 'ดร.สมชาย ใจดี', role: 'Super Admin', email: 'somchai.j@thabo.ac.th', status: 'เปิดใช้งาน (Active)' },
+      { code: 'ADM-002', username: 'wipawan.eval', name: 'นางสาววิภาวรรณ รัตนโชติ', role: 'Academic Reviewer', email: 'wipawan@thabo.ac.th', status: 'เปิดใช้งาน (Active)' },
+      { code: 'ADM-003', username: 'kittisak.data', name: 'นายกิตติศักดิ์ พงษ์ไพบูลย์', role: 'Staff Editor', email: 'kittisak@thabo.ac.th', status: 'เปิดใช้งาน (Active)' },
+      { code: 'ADM-004', username: 'supaporn.qa', name: 'นางสุภาพร ศรีสุวรรณ', role: 'Academic Reviewer', email: 'supaporn@thabo.ac.th', status: 'เปิดใช้งาน (Active)' },
+      { code: 'ADM-005', username: 'academic.staff', name: 'นางสาวแพรวา มณีรัตน์', role: 'Staff Editor', email: 'praewa@thabo.ac.th', status: 'เปิดใช้งาน (Active)' }
+    ];
+
+    function renderTeachersAndAdmins() {
+      const tGrid = document.getElementById('teachersGrid');
+      tGrid.innerHTML = teachersList.map(t => `
+        <div class="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover-card flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white flex items-center justify-center shrink-0">
+            <span class="material-icons text-lg">person</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xxs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${t.id}</span>
+              <span class="text-xxs text-slate-500">${t.rank}</span>
+            </div>
+            <h4 class="text-xs font-bold text-slate-800 mt-1 truncate">${t.name}</h4>
+            <p class="text-xxs text-purple-700 font-medium mt-0.5">${t.dept}</p>
+            <div class="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between text-xxs text-slate-500">
+              <span>${t.phone}</span>
+              <span class="truncate max-w-[120px]">${t.email}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const aBody = document.getElementById('adminTableBody');
+      aBody.innerHTML = adminsList.map(a => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 px-3 font-semibold text-purple-600">${a.code}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-700">${a.username}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-800">${a.name}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded-full text-xxs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">${a.role}</span>
+          </td>
+          <td class="py-2.5 px-3 text-slate-600">${a.email}</td>
+          <td class="py-2.5 px-3">
+            <span class="inline-flex items-center gap-1 text-xxs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${a.status}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. FORM TABS & JSONP SUBMISSION TO GOOGLE APPS SCRIPT
+    // =========================================================================
+    function switchFormTab(tabName) {
+      const tabs = ['evaluation', 'teacher', 'admin'];
+      tabs.forEach(t => {
+        const formEl = document.getElementById(`form-${t}`);
+        const btnEl = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          formEl.classList.remove('hidden');
+          btnEl.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+          btnEl.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+        } else {
+          formEl.classList.add('hidden');
+          btnEl.classList.add('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+          btnEl.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+        }
+      });
+    }
+
+    function submitToGoogleSheet(event, sheetName) {
+      event.preventDefault();
+      const form = event.target;
+
+      // ตรวจสอบว่าผู้ใช้ตั้งค่า URL หรือยัง
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("ใส่_URL")) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'ยังไม่ได้ตั้งค่า APPS_SCRIPT_URL',
+          html: 'กรุณานำ URL ของ Web App จาก Google Apps Script และ Sheet ID มาใส่ในตัวแปร <b>APPS_SCRIPT_URL</b> และ <b>SHEET_ID</b> ด้านบนของโค้ด JavaScript ก่อนทำการบันทึก',
+          confirmButtonColor: '#4f46e5'
+        });
+        return;
+      }
+
+      // รวบรวมข้อมูลจากฟอร์ม
+      const formData = new FormData(form);
+      const params = new URLSearchParams();
+      params.append('sheetName', sheetName);
+      params.append('sheetId', SHEET_ID);
+
+      // จัดการ Checkbox หลายค่า (เช่น evidence)
+      const groupedData = {};
+      for (const [key, value] of formData.entries()) {
+        if (groupedData[key]) {
+          groupedData[key] += `, ${value}`;
+        } else {
+          groupedData[key] = value;
+        }
+      }
+
+      Object.keys(groupedData).forEach(key => {
+        params.append(key, groupedData[key]);
+      });
+
+      // แสดง SweetAlert2 สถานะกำลังบันทึก
+      Swal.fire({
+        title: 'กำลังบันทึกข้อมูล...',
+        text: `กำลังส่งข้อมูลไปยังชีต "${sheetName}" ผ่าน JSONP`,
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      // สร้างชื่อ Callback แบบไม่ซ้ำกันสำหรับ JSONP
+      const callbackName = 'jsonpCallback_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+      params.append('callback', callbackName);
+
+      let scriptTag = null;
+      const timeoutTimer = setTimeout(() => {
+        cleanupJsonp();
+        Swal.fire({
+          icon: 'error',
+          title: 'หมดเวลาการเชื่อมต่อ (Timeout)',
+          text: 'ไม่สามารถติดต่อ Google Apps Script ได้ กรุณาตรวจสอบสิทธิ์การ Deploy (Everyone)',
+          confirmButtonColor: '#e11d48'
+        });
+      }, 15000);
+
+      function cleanupJsonp() {
+        clearTimeout(timeoutTimer);
+        if (scriptTag && scriptTag.parentNode) {
+          scriptTag.parentNode.removeChild(scriptTag);
+        }
+        delete window[callbackName];
+      }
+
+      // รับผลลัพธ์จาก Google Apps Script ผ่าน JSONP
+      window[callbackName] = function(response) {
+        cleanupJsonp();
+        if (response && response.status === 'success') {
+          // อัปเดตข้อมูลในตารางหน้าเว็บทันทีถ้าเป็นชีต Evaluations
+          if (sheetName === 'Evaluations') {
+            const scoreNum = parseFloat(groupedData.score || 0);
+            evaluationsData.unshift({
+              id: Date.now(),
+              code: groupedData.evalCode || 'EV-NEW',
+              teacherName: groupedData.teacherName || '-',
+              department: groupedData.department || '-',
+              topic: groupedData.topic || '-',
+              score: scoreNum,
+              grade: groupedData.grade || getGradeFromScore(scoreNum),
+              date: groupedData.evalDate || new Date().toISOString().split('T')[0]
+            });
+            renderEvalTable();
+          }
+
+          form.reset();
+          Swal.fire({
+            icon: 'success',
+            title: 'บันทึกข้อมูลสำเร็จ!',
+            text: response.message || `บันทึกข้อมูลลงในชีต ${sheetName} เรียบร้อยแล้ว`,
+            confirmButtonColor: '#4f46e5'
+          });
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'เกิดข้อผิดพลาดในการบันทึก',
+            text: (response && response.message) ? response.message : 'ไม่สามารถบันทึกข้อมูลได้',
+            confirmButtonColor: '#e11d48'
+          });
+        }
+      };
+
+      // Inject <script> tag เพื่อส่งข้อมูลแบบ JSONP
+      scriptTag = document.createElement('script');
+      const separator = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+      scriptTag.src = `${APPS_SCRIPT_URL}${separator}${params.toString()}`;
+      scriptTag.onerror = function() {
+        cleanupJsonp();
+        Swal.fire({
+          icon: 'error',
+          title: 'การเชื่อมต่อล้มเหลว',
+          text: 'ตรวจสอบ URL ของ Google Apps Script อีกครั้ง',
+          confirmButtonColor: '#e11d48'
+        });
+      };
+      document.body.appendChild(scriptTag);
+    }
+
+    // =========================================================================
+    // 7. INITIALIZE ON LOAD
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderDashboardCharts();
+      renderEvalTable();
+      renderTeachersAndAdmins();
+    });
+  </script>
+</body>
+</html>
